@@ -6,8 +6,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ServersModule } from './modules/servers/servers.module.js';
-import { EnvironmentsModule } from './environments/environments.module.js';
-import { TeamAssignmentsModule } from './team-assignments/team-assignments.module.js';
+import { EnvironmentsModule } from './modules/environments/environments.module.js';
+import { TeamAssignmentsModule } from './modules/team-assignments/team-assignments.module.js';
 
 @Module({
   imports: [

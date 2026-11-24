@@ -70,6 +70,7 @@ model TeamAssignment {
   
   projectId    String
   project      Project  @relation(fields: [projectId], references: [idProject], onDelete: Cascade)
+  @@unique([userId, projectId])
 }
 
 model Environment {
