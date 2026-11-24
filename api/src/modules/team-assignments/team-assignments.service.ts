@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateTeamAssignmentDto } from './dto/create-team-assignment.dto.js';
 
-// Never expose hashedPassword: only these user fields are returned.
+
 const userSelect = { idUser: true, email: true, fullName: true, role: true };
 
 @Injectable()
