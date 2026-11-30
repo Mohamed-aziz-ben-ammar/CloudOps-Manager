@@ -1,26 +1,133 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: oklch(0.985 0.003 250);
+  --foreground: oklch(0.2 0.02 260);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --muted: oklch(0.96 0.005 250);
+  --muted-foreground: oklch(0.48 0.02 255);
+  --border: oklch(0.91 0.006 250);
+  --input: oklch(0.88 0.008 250);
+  --ring: oklch(0.55 0.19 258);
+  --primary: oklch(0.52 0.2 258);
+  --primary-foreground: oklch(0.99 0 0);
+  --success: oklch(0.52 0.14 155);
+  --warning: oklch(0.6 0.15 65);
+  --danger: oklch(0.55 0.21 27);
+  --info: oklch(0.55 0.15 240);
+  --chart-cpu: oklch(0.55 0.19 258);
+  --chart-memory: oklch(0.6 0.16 170);
+  --chart-disk: oklch(0.62 0.17 55);
+  --shadow-card: 0 1px 2px oklch(0.2 0.02 260 / 0.05), 0 1px 1px oklch(0.2 0.02 260 / 0.03);
+  --shadow-pop: 0 12px 32px -8px oklch(0.2 0.02 260 / 0.18), 0 2px 6px oklch(0.2 0.02 260 / 0.06);
+}
+
+.dark {
+  --background: oklch(0.145 0.012 260);
+  --foreground: oklch(0.96 0.005 250);
+  --card: oklch(0.185 0.014 260);
+  --popover: oklch(0.2 0.015 260);
+  --muted: oklch(0.225 0.015 260);
+  --muted-foreground: oklch(0.7 0.02 255);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.72 0.15 235);
+  --primary: oklch(0.72 0.15 235);
+  --primary-foreground: oklch(0.15 0.02 260);
+  --success: oklch(0.74 0.17 155);
+  --warning: oklch(0.82 0.15 82);
+  --danger: oklch(0.68 0.2 25);
+  --info: oklch(0.74 0.12 230);
+  --chart-cpu: oklch(0.72 0.15 235);
+  --chart-memory: oklch(0.76 0.15 170);
+  --chart-disk: oklch(0.8 0.15 70);
+  --shadow-card: 0 0 0 1px oklch(1 0 0 / 3%);
+  --shadow-pop: 0 16px 40px -8px oklch(0 0 0 / 0.6), 0 0 0 1px oklch(1 0 0 / 6%);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-chart-cpu: var(--chart-cpu);
+  --color-chart-memory: var(--chart-memory);
+  --color-chart-disk: var(--chart-disk);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 30%, transparent);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Faint technical grid used on the login hero. */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Overlay / popover motion for Radix primitives (driven by data-state). */
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes pop-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+@keyframes pop-out { from { opacity: 1; transform: translate(-50%, -50%) scale(1) } to { opacity: 0; transform: translate(-50%, -48%) scale(0.97) } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98) } to { opacity: 1; transform: translateY(0) scale(1) } }
+@keyframes menu-out { from { opacity: 1 } to { opacity: 0; transform: scale(0.98) } }
+@keyframes drawer-in { from { transform: translateX(-100%) } to { transform: translateX(0) } }
+@keyframes drawer-out { from { transform: translateX(0) } to { transform: translateX(-100%) } }

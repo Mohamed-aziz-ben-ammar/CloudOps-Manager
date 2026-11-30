@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CloudOps Manager: web frontend
 
-## Getting Started
+Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · TanStack Query · Motion · Recharts · React Hook Form + Zod · Radix primitives.
 
-First, run the development server:
+> **Verification status:** this code was written without access to `npm`, a database or a running backend.
+> It has only been checked with a TypeScript *syntax* parse, an `@/` import-resolution check and an
+> unused-import check. It has **not** been type-checked, linted, built or run. Follow "First run" below
+> and fix anything the compiler reports before relying on it.
+
+## First run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd web
+cp .env.example .env.local        # API_BASE_URL defaults to http://localhost:4000
+npm install                       # package-lock.json predates the new dependencies and will be updated
+npm run typecheck && npm run lint && npm run build
+npm run dev                       # http://localhost:3000   (backend must run on API_BASE_URL)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Before coding against Next 16.4.5, read the docs shipped in `node_modules/next/dist/docs/` as `AGENTS.md` asks.
+If `npm install` reports peer-dependency conflicts for a package, install its latest version
+(`npm i <package>@latest`) rather than forcing the pinned range.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Where | Purpose |
+|---|---|---|
+| `API_BASE_URL` | server only | NestJS base URL. Never use `NEXT_PUBLIC_`: the browser never talks to the API directly. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Architecture
 
-## Learn More
+- **BFF proxy (`app/bff/**`)**: the browser calls `/bff/*`; a route handler adds `Authorization: Bearer …` from an
+  **httpOnly, SameSite=Lax** cookie and forwards to the API. The JWT is never readable by JavaScript and the
+  backend needs no CORS configuration (it currently has none). Mutating calls require an `x-cloudops-client`
+  header as CSRF defence in depth. A 401 from the API clears the cookie.
+  - `POST /bff/auth/login`, `POST /bff/auth/logout`, `GET /bff/auth/session` (validates via `GET /users/profile`).
+- **`proxy.ts`**: optimistic redirect to `/login` when the cookie is missing (Next 16 name for middleware).
+- **`lib/api`**: one typed client (`client.ts`), contracts (`types.ts`) and per-module endpoints (`endpoints.ts`),
+  including normalisers for the backend's three different list envelopes.
+- **`lib/permissions.ts`**: role capabilities. Entries are marked *backend* (mirrors `@Roles`) or *policy* (not enforced by the backend).
+- **`features/*`**: dashboard, projects, environments, servers, applications, alerts, metrics, team, settings.
+- **`components/ui`**: design-system primitives; tokens live in `app/globals.css` (light + dark, `oklch`).
 
-To learn more about Next.js, take a look at the following resources:
+## Pages → API
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Page | Endpoints |
+|---|---|
+| `/` Overview | `GET /dashboard/summary`, `/dashboard/metrics`, `/dashboard/filters`, `GET /environments/:id/alerts` |
+| `/projects`, `/projects/:id` | `GET/POST /projects`, `GET/PATCH/DELETE /projects/:id`, members `GET/POST/DELETE /projects/:id/members`, `GET /users` (Admin) |
+| `/environments`, `…/environments/:envId` | `GET/POST/PATCH/DELETE /projects/:id/environments[/:envId]` |
+| `/servers`, server detail | `GET/POST/PATCH/DELETE /environments/:envId/servers[/:id]` |
+| Server → Applications | `GET/POST/PATCH/DELETE /servers/:id/applications[/:id]` |
+| Server → Thresholds | `GET/PUT /environments/:envId/servers/:id/alert-thresholds` |
+| Server → Metrics | `GET/POST …/metrics`, `GET …/metrics/latest` |
+| `/alerts` | `GET /environments/:envId/alerts[/:id]`, `PATCH …/:id/resolve` |
+| `/team` (Admin), `/settings` | `GET/POST /users`, `PATCH /users/profile` |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Not wired: `GET /environments/:envId/servers/:serverId/metrics/:idMetric` (single sample by id; the list already shows every field).
 
-## Deploy on Vercel
+## Backend findings (nothing was changed in the backend)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Projects, environments and team-assignment endpoints have no guards**: any caller, even unauthenticated, can read and write them. The UI hides actions by role, but the backend is not enforcing it. Add `JwtAuthGuard`/`RolesGuard`.
+2. **Viewers get 403 on every `/servers` route**, so they cannot list servers; the server page degrades to a read-only view reached via alert links.
+3. **No cross-environment alert list**; the dashboard returns only counts. The UI fans out one request per environment (capped at 20 on the dashboard).
+4. **`GET /users` is Admin-only and has no search**, so adding team members is Admin-only and loads at most 100 users.
+5. **Environment names are not unique in the DB** (no unique index found in the migrations); the UI prevents duplicates client-side.
+6. Thresholds: no reset endpoint, and `critical` is required whenever a metric is saved. The evaluator never creates `Info` alerts.
+7. Dashboard metrics are aggregated across the whole scope (no per-server series); empty buckets are omitted by the API, so the charts show gaps.
+8. `.gitignore` had `.env*`; a `!.env.example` exception was added so the template can be committed.
+9. JWT lasts 1 day with no refresh endpoint: users sign in again after expiry.

@@ -1,0 +1,7 @@
+import type { Metadata } from "next";
+import { ApplicationsView } from "@/features/applications/applications-view";
+
+export const metadata: Metadata = { title: "Applications" };
+export default function Page() {
+  return <ApplicationsView />;
+}
